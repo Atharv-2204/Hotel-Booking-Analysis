@@ -1,78 +1,85 @@
-# Hotel Booking Demand — SQL Analysis
+# Hotel Booking Demand: SQL Analysis
 
-An in-depth SQL analysis of 119,390 hotel bookings using PostgreSQL, uncovering patterns in cancellations, revenue, guest behavior, and seasonal demand across two hotel types.
+A PostgreSQL analysis of 119,390 hotel bookings from a city hotel and a resort hotel, covering July 2015 to August 2017. It looks at cancellations, revenue by month, guest origin and booking behavior, and ends with a RevPAR-style measure by hotel and month. Everything is written in SQL and run in pgAdmin 4.
 
----
+## Contents
 
-## Project Objective
+- [Questions](#questions)
+- [Dataset](#dataset)
+- [Repository structure](#repository-structure)
+- [Findings](#findings)
+- [Query results](#query-results)
+- [Sample query](#sample-query)
+- [SQL skills](#sql-skills)
+- [Notes and limitations](#notes-and-limitations)
+- [How to run](#how-to-run)
+- [What I learned](#what-i-learned)
+- [Contact](#contact)
 
-To analyse **3 years of hotel booking data (2015–2017)** and answer key business questions:
-- Why do guests cancel, and which factors predict cancellation risk?
-- Which months, countries, and market segments drive the most revenue?
-- How does lead time, deposit type, and guest history affect booking behavior?
-- What is the hotel's RevPAR (Revenue Per Available Room) — a real industry KPI?
+## Questions
 
----
+- How often do guests cancel, and what goes with a higher cancellation rate?
+- Which months and countries bring the most bookings and revenue?
+- How do lead time, deposit type and guest history relate to cancellation?
+- What does a RevPAR-style measure look like by hotel and month?
 
-## Repository Structure
+## Dataset
+
+The source is the Kaggle [Hotel Booking Demand](https://www.kaggle.com/datasets/jessemostipak/hotel-booking-demand) dataset.
+
+| Detail | Value |
+|---|---|
+| Rows | 119,390 bookings |
+| Columns | 32 |
+| Arrival dates | July 2015 to August 2017 |
+| Hotels | City Hotel (79,330 bookings), Resort Hotel (40,060 bookings) |
+| Tools | PostgreSQL, pgAdmin 4 |
+
+Revenue in the queries is `adr * (stays_in_weekend_nights + stays_in_week_nights)` for bookings that were not canceled.
+
+## Repository structure
 
 ```
-📂 Hotel-Booking-SQL-Analysis/
-├── 📂 queries/
-│   ├── 01_exploration.sql        ← Basic SELECT, GROUP BY, WHERE
-│   ├── 02_intermediate.sql       ← CASE WHEN, CTEs, subqueries
-│   ├── 03_window_functions.sql   ← LAG(), RANK(), SUM() OVER
-│   └── 04_advanced.sql           ← RevPAR, guest segmentation
-├── 📂 results/
+Hotel-Booking-SQL-Analysis/
+├── queries/
+│   ├── 01_exploration.sql        # SELECT, GROUP BY, WHERE
+│   ├── 02_intermediate.sql       # CASE WHEN, CTEs, subqueries
+│   ├── 03_window_functions.sql   # LAG, RANK, SUM OVER
+│   └── 04_advanced.sql           # room changes, repeat guests, RevPAR measure
+├── results/
 │   ├── q1_summary.png
 │   ├── q7_deposit_insight.png
 │   └── q13_revpar.png
 └── README.md
 ```
 
----
+## Findings
 
-## Dataset
+1. City Hotel cancels 41.7% of its bookings (33,102 of 79,330) and Resort Hotel 27.8% (11,122 of 40,060). The overall rate is 37.0%. The data has no trip purpose, so it cannot say why the two hotels differ.
+2. Bookings with a Non Refund deposit cancel 99.4% of the time (14,494 of 14,587), against 28.4% for No Deposit and 22.2% for Refundable. The dataset does not explain this result, and I did not test an explanation.
+3. Cancellation rises with lead time. It is 18.6% for bookings made 0 to 30 days ahead, 37.7% for 31 to 90 days, 44.7% for 91 to 180 days and 57.0% beyond 180 days. Bookings made within a week of arrival cancel at 9.6%.
+4. Repeat guests make 3,810 bookings, 3.2% of the total. They cancel at 14.5% against 37.8% for new guests, and they pay a lower average daily rate, 64.45 against 103.06.
+5. August is the highest-revenue month in 2015, 2016 and 2017, at 1.14M, 1.81M and 1.97M. January is the lowest in 2016 (0.26M) and 2017 (0.51M). The 2015 data starts in July.
+6. Portugal is the largest source market at 40.7% of bookings, followed by the UK at 10.2% and France at 8.7%.
+7. The RevPAR-style measure runs from 24.2 to 124.0 across hotel and month. Both hotels peak in August 2017, City Hotel at 88.1 and Resort Hotel at 124.0.
 
-**Source:** Kaggle — [Hotel Booking Demand](https://www.kaggle.com/datasets/jessemostipak/hotel-booking-demand)
+## Query results
 
-| Detail | Info |
-|---|---|
-| Rows | 119,390 bookings |
-| Columns | 32 |
-| Period | July 2015 – August 2017 |
-| Hotel types | City Hotel, Resort Hotel |
-| Tool used | PostgreSQL via pgAdmin 4 |
+### Hotel summary (Q1)
 
----
+![Hotel summary](results/q1_summary.png)
 
-## Key Findings
+### Deposit type and cancellation (Q7)
 
-1. **Cancellation rates differ sharply by hotel type** — City Hotel sees a ~41.7% cancellation rate compared to Resort Hotel's ~27.7%, suggesting business travelers cancel more readily than leisure guests.
-2. **Non-refundable deposits paradoxically cancel the most** — bookings with a "Non Refund" deposit type show a 99%+ cancellation rate, a pattern consistent with travel agents pre-booking inventory and cancelling unsold rooms.
-3. **Longer lead times mean higher cancellation risk** — bookings made 180+ days in advance cancel at roughly double the rate of bookings made within the same week of arrival.
-4. **Repeat guests are rare but valuable** — only about 3.2% of bookings come from repeat guests, highlighting a significant loyalty and retention opportunity.
-5. **Clear seasonality in revenue** — August consistently posts the highest monthly revenue across all three years, while January is the weakest month, confirming strong summer-driven demand.
-6. **RevPAR varies meaningfully by month** — combining occupancy rate with average daily rate reveals which months are truly most profitable, not just busiest.
+![Deposit type and cancellation](results/q7_deposit_insight.png)
 
----
+### RevPAR-style measure (Q13)
 
-## SQL Skills Demonstrated
+![RevPAR by hotel and month](results/q13_revpar.png)
 
-| Skill | Where it's used |
-|---|---|
-| Aggregate functions | `COUNT`, `SUM`, `AVG`, `ROUND` across all queries |
-| Filtering | `WHERE`, `HAVING` with aggregate conditions |
-| Conditional logic | `CASE WHEN` for cancellation buckets, guest type, room assignment |
-| CTEs | `WITH` clauses structuring multi-step logic across all advanced queries |
-| Window functions | `LAG() OVER`, `RANK() OVER`, `SUM() OVER` for trend and ranking analysis |
-| Date handling | `TO_DATE()` to correctly sort text-based month names chronologically |
-| Business KPIs | RevPAR (Revenue Per Available Room) calculation |
-| Data cleaning | Handling NULL values in `children` and `country` columns |
+## Sample query
 
----
-
-## Sample Query — Month-over-Month Revenue Growth
+Month-over-month revenue growth. Month names are text and sort alphabetically, so `TO_DATE(arrival_date_month, 'Month')` turns them into dates that `LAG()` can order correctly.
 
 ```sql
 WITH monthly_rev AS (
@@ -96,36 +103,47 @@ FROM monthly_rev
 ORDER BY year, month_num;
 ```
 
-> Full set of 13 queries available in the `queries/` folder.
+All 13 queries are in the `queries/` folder.
 
----
+## SQL skills
 
-## How to Run This Project
+| Skill | Where it is used |
+|---|---|
+| Aggregate functions | `COUNT`, `SUM`, `AVG`, `ROUND` across all queries |
+| Filtering | `WHERE` and `HAVING` with aggregate conditions |
+| Conditional logic | `CASE WHEN` for lead-time buckets, guest type and room assignment |
+| CTEs | `WITH` clauses for the multi-step queries |
+| Window functions | `LAG() OVER`, `RANK() OVER`, `SUM() OVER` for trends and rankings |
+| Date handling | `TO_DATE()` to sort text month names in calendar order |
+| Data cleaning | Replacing missing values in `country` and `children` |
 
-1. Install **PostgreSQL** and **pgAdmin 4**
-2. Create a new database: `hotel_analysis`
-3. Run the `CREATE TABLE` statement (included in `01_exploration.sql`)
-4. Import `hotel_bookings.csv` via pgAdmin's Import/Export Data tool
-5. Run the cleanup queries to handle NULLs in `children` and `country`
-6. Execute queries from the `queries/` folder in order
+## Notes and limitations
 
----
+- The dataset has no room inventory, so true RevPAR cannot be calculated. In Q13, occupancy is the share of bookings that were not canceled, which ranges from 32.8% to 86.5% by hotel and month. The measure is the average daily rate of non-canceled bookings multiplied by that share, so treat it as a proxy.
+- The months are not equally covered. July and August have three years of data, September to December have two, and January to June have two. Findings that compare months do so within a year.
+- The file marks 488 missing countries as `NULL` and 4 missing values in `children` as `NA`.
+- The dataset does not record why guests cancel, who made the booking or the purpose of the trip, so the findings describe patterns and not causes.
 
-## What I Learned
+## How to run
 
-- How to debug a real chronological-sorting bug (text month names sorting alphabetically instead of by calendar order) using `TO_DATE()`
-- The difference between using a column alias vs. repeating the aggregate function in `HAVING` — a PostgreSQL-specific SQL standard rule
-- How `PARTITION BY` resets window function calculations at group boundaries, and when to use vs. omit it
-- How to translate a real hospitality industry KPI (RevPAR) into a working SQL query
-- The importance of filtering out cancelled bookings before calculating revenue metrics
+1. Install PostgreSQL and pgAdmin 4.
+2. Create a database named `hotel_analysis`.
+3. Run the `CREATE TABLE` statement in `01_exploration.sql`.
+4. Download `hotel_bookings.csv` from the Kaggle link above and load it with pgAdmin's Import/Export Data tool.
+5. Run the cleanup queries for missing values in `children` and `country`.
+6. Run the files in `queries/` in order.
 
----
+## What I learned
 
-## About
+- Text month names sort alphabetically. `LAG()` returned the wrong previous month until I converted the names with `TO_DATE()`.
+- PostgreSQL does not accept a `SELECT` alias in `HAVING`, so the aggregate has to be repeated.
+- `PARTITION BY` restarts a window calculation at each group boundary. Without it, `LAG()` runs across the whole timeline.
+- Canceled bookings still carry a daily rate, so they have to be filtered out before revenue is calculated.
+- RevPAR needs room availability, which this dataset lacks. I used a proxy and stated the difference in the write-up.
 
-Built by **Atharv Dhole** as part of a data analyst portfolio project.
+## Contact
 
-- 🔗 LinkedIn: https://www.linkedin.com/in/atharv-dhole/
-- 📧 Email: atharvdhole22@gmail.com
+Atharv Dhole
 
----
+- LinkedIn: https://www.linkedin.com/in/atharv-dhole/
+- Email: atharvdhole22@gmail.com
